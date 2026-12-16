@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Breast Cancer Prediction</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #f4f7fb;
+            color: #1e293b;
+        }
+
+        .nav {
+            background: #0f766e;
+            color: #ffffff;
+            padding: 14px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav a {
+            color: #ffffff;
+            text-decoration: none;
+            margin-left: 16px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .nav a:hover {
+            text-decoration: underline;
+        }
+
+        .container {
+            max-width: 820px;
+            margin: 30px auto;
+            padding: 0 16px;
+        }
+
+        .card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 24px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 24px;
+            color: #0f172a;
+        }
+
+        .subtitle {
+            margin: 0 0 20px;
+            color: #475569;
+            font-size: 14px;
+        }
+
+        .alert {
+            padding: 12px 14px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+
+        .alert-warn {
+            background: #fef3c7;
+            border: 1px solid #fde68a;
+            color: #92400e;
+        }
+
+        .alert-error {
+            background: #ffe4e6;
+            border: 1px solid #fecdd3;
+            color: #9f1239;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 640px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 14px;
+            background: #ffffff;
+        }
+
+        .actions {
+            margin-top: 22px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 7px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: #0f766e;
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background: #0d5e58;
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="nav">
+        <strong>Breast Cancer ML</strong>
+        <div>
+            <a href="{% url 'home' %}">Home</a>
+            <a href="{% url 'history' %}">History ({{ total_predictions }})</a>
+        </div>
+    </div>
+
+    <div class="container">
+        {% if not model_status.ready %}
+        <div class="alert alert-warn">
+            <strong>Model Setup Needed:</strong> {{ model_status.error }}
+        </div>
+        {% endif %}
+
+        {% if error_message %}
+        <div class="alert alert-error">
+            <strong>Error:</strong> {{ error_message }}
+        </div>
+        {% endif %}
+
+        <div class="card">
+            <h1>Breast Cancer Recurrence Prediction</h1>
+
+            <form action="{% url 'predict' %}" method="POST">
+                {% csrf_token %}
+                <div class="form-grid">
+                    {% for field in fields %}
+                    <div>
+                        <label for="id_{{ field.name }}">{{ field.label }}</label>
+                        <select name="{{ field.name }}" id="id_{{ field.name }}" required>
+                            {% for val, text in field.options %}
+                            <option value="{{ val }}" {% if field.selected == val %}selected{% endif %}>{{ text }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="actions">
+                    <button type="submit" class="btn btn-primary">Predict Result</button>
+                    <button type="button" class="btn btn-secondary" onclick="fillSample('low')">Low-Risk Sample</button>
+                    <button type="button" class="btn btn-secondary" onclick="fillSample('high')">High-Risk
+                        Sample</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const SAMPLES = {{ samples_json|safe }};
+        function fillSample(type) {
+            const profile = SAMPLES[type];
+            if (!profile) return;
+            for (const [k, v] of Object.entries(profile)) {
+                const el = document.getElementById("id_" + k);
+                if (el) el.value = v;
+            }
+        }
+    </script>
+</body>
+
+</html>
